@@ -4,7 +4,7 @@
 
 import { assertEquals, assertRejects } from "@std/assert";
 import { MPDConnection } from "./mpd-connection.ts";
-import { MockConn, createMockConnectionFactory } from "./test-utils.ts";
+import { createMockConnectionFactory, MockConn } from "./test-utils.ts";
 
 Deno.test("MPDConnection - constructor sets default config", () => {
   const connection = new MPDConnection();
@@ -49,9 +49,11 @@ Deno.test("MPDConnection - connect with password authenticates", async () => {
 
 Deno.test("MPDConnection - connect fails with invalid greeting", async () => {
   const mockConn = new MockConn();
-  
+
   // Create a custom factory that queues an invalid greeting
-  const connectionFactory = (_options: Deno.ConnectOptions): Promise<Deno.Conn> => {
+  const connectionFactory = (
+    _options: Deno.ConnectOptions,
+  ): Promise<Deno.Conn> => {
     mockConn.queueRead("INVALID\n");
     return Promise.resolve(mockConn as Deno.Conn);
   };
@@ -155,9 +157,9 @@ Deno.test("MPDConnection - sendCommandList sends multiple commands", async () =>
 Deno.test("MPDConnection - parseResponse parses key-value pairs", () => {
   const connection = new MPDConnection();
   const response = "volume: 50\nrepeat: 1\nrandom: 0\n";
-  
+
   const parsed = connection.parseResponse(response);
-  
+
   assertEquals(parsed.volume, "50");
   assertEquals(parsed.repeat, "1");
   assertEquals(parsed.random, "0");
@@ -166,9 +168,9 @@ Deno.test("MPDConnection - parseResponse parses key-value pairs", () => {
 Deno.test("MPDConnection - parseResponse handles multiple values for same key", () => {
   const connection = new MPDConnection();
   const response = "file: song1.mp3\nfile: song2.mp3\nfile: song3.mp3\n";
-  
+
   const parsed = connection.parseResponse(response);
-  
+
   assertEquals(Array.isArray(parsed.file), true);
   assertEquals(parsed.file, ["song1.mp3", "song2.mp3", "song3.mp3"]);
 });
@@ -176,7 +178,7 @@ Deno.test("MPDConnection - parseResponse handles multiple values for same key", 
 Deno.test("MPDConnection - parseResponse handles empty response", () => {
   const connection = new MPDConnection();
   const parsed = connection.parseResponse("");
-  
+
   assertEquals(Object.keys(parsed).length, 0);
 });
 

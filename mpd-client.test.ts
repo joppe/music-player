@@ -5,10 +5,12 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import { MPDClient } from "./mpd-client.ts";
 import { MPDConnection } from "./mpd-connection.ts";
-import { MockConn, createMockConnectionFactory } from "./test-utils.ts";
+import { createMockConnectionFactory, MockConn } from "./test-utils.ts";
 
 // Helper function to create a test client with mock connection
-function createTestClient(mockConn: MockConn): { client: MPDClient; mockConn: MockConn; connection: MPDConnection } {
+function createTestClient(
+  mockConn: MockConn,
+): { client: MPDClient; mockConn: MockConn; connection: MPDConnection } {
   const connection = new MPDConnection({
     connectionFactory: createMockConnectionFactory(mockConn),
   });
@@ -91,7 +93,9 @@ Deno.test("MPDClient - currentSong returns song info", async () => {
 
   await connection.connect();
 
-  mockConn.queueRead("file: music/song.mp3\nArtist: Test Artist\nTitle: Test Song\nOK\n");
+  mockConn.queueRead(
+    "file: music/song.mp3\nArtist: Test Artist\nTitle: Test Song\nOK\n",
+  );
 
   const song = await client.currentSong();
 
@@ -319,7 +323,10 @@ Deno.test("MPDClient - add handles URL", async () => {
 
   await client.add("http://example.com/stream.mp3");
 
-  assertEquals(mockConn.getLastCommand(), 'add "http://example.com/stream.mp3"');
+  assertEquals(
+    mockConn.getLastCommand(),
+    'add "http://example.com/stream.mp3"',
+  );
 });
 
 Deno.test("MPDClient - add throws on error", async () => {
@@ -366,3 +373,66 @@ Deno.test("MPDClient - clear throws on error", async () => {
   );
 });
 
+Deno.test("MPDClient - listInfo lists root directory", async () => {
+  const mockConn = new MockConn();
+  const { client, connection } = createTestClient(mockConn);
+
+  await connection.connect();
+
+  mockConn.queueRead(
+    "directory: Albums\ndirectory: Artists\nfile: song.mp3\nOK\n",
+  );
+
+  const result = await client.listInfo();
+
+  assertEquals(result.directory, ["Albums", "Artists"]);
+  assertEquals(result.file, "song.mp3");
+  assertEquals(mockConn.getLastCommand(), "lsinfo");
+});
+
+Deno.test("MPDClient - listInfo lists specific directory", async () => {
+  const mockConn = new MockConn();
+  const { client, connection } = createTestClient(mockConn);
+
+  await connection.connect();
+
+  mockConn.clearWriteBuffer();
+  mockConn.queueRead(
+    "directory: Rock\ndirectory: Jazz\nfile: album1.mp3\nfile: album2.mp3\nOK\n",
+  );
+
+  const result = await client.listInfo("Albums");
+
+  assertEquals(result.directory, ["Rock", "Jazz"]);
+  assertEquals(result.file, ["album1.mp3", "album2.mp3"]);
+  assertEquals(mockConn.getLastCommand(), 'lsinfo "Albums"');
+});
+
+Deno.test("MPDClient - listInfo handles paths with spaces", async () => {
+  const mockConn = new MockConn();
+  const { client, connection } = createTestClient(mockConn);
+
+  await connection.connect();
+
+  mockConn.clearWriteBuffer();
+  mockConn.queueRead("file: track.mp3\nOK\n");
+
+  await client.listInfo("My Music/Rock");
+
+  assertEquals(mockConn.getLastCommand(), 'lsinfo "My Music/Rock"');
+});
+
+Deno.test("MPDClient - listInfo throws on error", async () => {
+  const mockConn = new MockConn();
+  const { client, connection } = createTestClient(mockConn);
+
+  await connection.connect();
+
+  mockConn.queueRead("ACK [50@0] {lsinfo} directory not found\n");
+
+  await assertRejects(
+    () => client.listInfo("nonexistent"),
+    Error,
+    "List info command failed",
+  );
+});

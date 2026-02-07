@@ -3,8 +3,16 @@
  */
 
 export class MockConn implements Deno.Conn {
-  localAddr: Deno.Addr = { transport: "tcp", hostname: "localhost", port: 6600 };
-  remoteAddr: Deno.Addr = { transport: "tcp", hostname: "localhost", port: 6600 };
+  localAddr: Deno.Addr = {
+    transport: "tcp",
+    hostname: "localhost",
+    port: 6600,
+  };
+  remoteAddr: Deno.Addr = {
+    transport: "tcp",
+    hostname: "localhost",
+    port: 6600,
+  };
   rid = 1;
   readable: ReadableStream<Uint8Array<ArrayBuffer>>;
   writable: WritableStream<Uint8Array<ArrayBuffer>>;
@@ -17,7 +25,7 @@ export class MockConn implements Deno.Conn {
 
   constructor() {
     const self = this;
-    
+
     // Create empty streams - we use read()/write() methods instead
     this.readable = new ReadableStream({
       pull(_controller) {
@@ -44,7 +52,7 @@ export class MockConn implements Deno.Conn {
    * Get all written data as string
    */
   getWrittenData(): string {
-    return this.writeBuffer.map(buf => this.decoder.decode(buf)).join("");
+    return this.writeBuffer.map((buf) => this.decoder.decode(buf)).join("");
   }
 
   /**
@@ -65,27 +73,29 @@ export class MockConn implements Deno.Conn {
 
   async read(p: Uint8Array): Promise<number | null> {
     if (this.closed) return null;
-    
+
     // Wait up to 500ms for data
     let attempts = 0;
     while (this.readQueue.length === 0 && attempts < 500) {
-      await new Promise(resolve => setTimeout(resolve, 1));
+      await new Promise((resolve) => setTimeout(resolve, 1));
       attempts++;
     }
-    
+
     if (this.closed) return null;
     if (this.readQueue.length === 0) {
-      throw new Error("MockConn: No data available to read - test may need to queue more data");
+      throw new Error(
+        "MockConn: No data available to read - test may need to queue more data",
+      );
     }
 
     const chunk = this.readQueue.shift()!;
     const len = Math.min(p.length, chunk.length);
     p.set(chunk.subarray(0, len));
-    
+
     if (len < chunk.length) {
       this.readQueue.unshift(chunk.subarray(len) as Uint8Array<ArrayBuffer>);
     }
-    
+
     return len;
   }
 
@@ -109,7 +119,7 @@ export class MockConn implements Deno.Conn {
   [Symbol.dispose](): void {
     this.close();
   }
-  
+
   setNoDelay(_noDelay?: boolean): void {}
   setKeepAlive(_keepAlive?: boolean): void {}
 }

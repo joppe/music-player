@@ -1,6 +1,6 @@
 /**
  * MPD Connection Manager
- * 
+ *
  * Handles low-level TCP connection and MPD protocol communication
  */
 
@@ -25,7 +25,9 @@ export class MPDConnection {
   private host: string;
   private port: number;
   private password?: string;
-  private connectionFactory: (options: Deno.ConnectOptions) => Promise<Deno.Conn>;
+  private connectionFactory: (
+    options: Deno.ConnectOptions,
+  ) => Promise<Deno.Conn>;
   private conn?: Deno.Conn;
   private connected: boolean = false;
   private buffer: string = "";
@@ -57,7 +59,7 @@ export class MPDConnection {
 
       // Read the MPD greeting (e.g., "OK MPD 0.23.0")
       const greeting = await this.readUntil("\n");
-      
+
       if (!greeting.startsWith("OK MPD")) {
         throw new Error(`Invalid MPD greeting: ${greeting}`);
       }

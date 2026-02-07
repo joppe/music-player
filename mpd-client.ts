@@ -1,6 +1,6 @@
 /**
  * MPD (Music Player Daemon) Client for Deno
- * 
+ *
  * High-level interface for interacting with MPD
  * Based on the MPD protocol specification:
  * https://mpd.readthedocs.io/en/stable/protocol.html
@@ -26,7 +26,9 @@ export class MPDClient {
    * @param config - Connection configuration
    * @returns Object with connected client and connection instances
    */
-  static async connect(config: MPDConfig = {}): Promise<{ client: MPDClient; connection: MPDConnection }> {
+  static async connect(
+    config: MPDConfig = {},
+  ): Promise<{ client: MPDClient; connection: MPDConnection }> {
     const connection = new MPDConnection(config);
     await connection.connect();
     const client = new MPDClient(connection);
@@ -139,5 +141,19 @@ export class MPDClient {
     if (!response.ok) {
       throw new Error(`Clear command failed: ${response.error}`);
     }
+  }
+
+  /**
+   * List directories and files in the music directory
+   * @param uri - Directory path relative to music directory (optional, defaults to root)
+   * @returns Parsed response with directory and file information
+   */
+  async listInfo(uri?: string): Promise<Record<string, string | string[]>> {
+    const command = uri ? `lsinfo "${uri}"` : "lsinfo";
+    const response = await this.connection.sendCommand(command);
+    if (!response.ok) {
+      throw new Error(`List info command failed: ${response.error}`);
+    }
+    return this.connection.parseResponse(response.data);
   }
 }

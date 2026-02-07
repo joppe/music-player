@@ -1,18 +1,23 @@
 # MPD Client for Deno
 
-A TypeScript client for connecting to and controlling [MPD (Music Player Daemon)](https://www.musicpd.org/) servers, built for Deno.
+A TypeScript client for connecting to and controlling
+[MPD (Music Player Daemon)](https://www.musicpd.org/) servers, built for Deno.
 
 ## Architecture
 
 The library is split into two main classes:
 
-- **MPDConnection** (`mpd-connection.ts`) - Low-level TCP connection manager that handles the MPD protocol communication, sending commands, and parsing responses
-- **MPDClient** (`mpd-client.ts`) - High-level interface with convenient methods for common MPD operations (play, pause, status, etc.)
+- **MPDConnection** (`mpd-connection.ts`) - Low-level TCP connection manager
+  that handles the MPD protocol communication, sending commands, and parsing
+  responses
+- **MPDClient** (`mpd-client.ts`) - High-level interface with convenient methods
+  for common MPD operations (play, pause, status, etc.)
 
 ## Features
 
 - Connect to MPD servers via TCP
-- Full MPD protocol support (based on [MPD Protocol Documentation](https://mpd.readthedocs.io/en/stable/protocol.html))
+- Full MPD protocol support (based on
+  [MPD Protocol Documentation](https://mpd.readthedocs.io/en/stable/protocol.html))
 - Type-safe TypeScript API
 - Async/await interface
 - Password authentication support
@@ -61,6 +66,14 @@ await client.setVolume(75);
 await client.add("music/song.mp3");
 await client.clear();
 
+// Browse music directory
+const rootContents = await client.listInfo();
+console.log(rootContents.directory); // Array of directory names
+console.log(rootContents.file); // Array of file names
+
+const albumContents = await client.listInfo("Albums/Rock");
+console.log(albumContents);
+
 // Disconnect
 await connection.disconnect();
 ```
@@ -104,7 +117,9 @@ new MPDClient(connection: MPDConnection)
 ```
 
 **Parameters:**
-- `connection` (MPDConnection) - An instance of MPDConnection to use for communication
+
+- `connection` (MPDConnection) - An instance of MPDConnection to use for
+  communication
 
 **Static Methods:**
 
@@ -112,9 +127,11 @@ new MPDClient(connection: MPDConnection)
 MPDClient.connect(config?: MPDConfig): Promise<{ client: MPDClient; connection: MPDConnection }>
 ```
 
-Creates a connection, connects to the server, and returns both the client and connection instances ready to use.
+Creates a connection, connects to the server, and returns both the client and
+connection instances ready to use.
 
 **Config options:**
+
 - `host` (string, default: "localhost") - MPD server hostname
 - `port` (number, default: 6600) - MPD server port
 - `password` (string, optional) - Server password if authentication is required
@@ -125,12 +142,13 @@ Creates a connection, connects to the server, and returns both the client and co
 
 - Connection management is handled through the `MPDConnection` instance
 - Call `connection.connect()` to establish connection
-- Call `connection.disconnect()` to close connection  
+- Call `connection.disconnect()` to close connection
 - Call `connection.isConnected()` to check connection status
 
 **Playback Control**
 
-- `play(position?: number): Promise<void>` - Start playback (optionally at specific position)
+- `play(position?: number): Promise<void>` - Start playback (optionally at
+  specific position)
 - `pause(state?: boolean): Promise<void>` - Toggle or set pause state
 - `stop(): Promise<void>` - Stop playback
 - `next(): Promise<void>` - Skip to next track
@@ -144,8 +162,12 @@ Creates a connection, connects to the server, and returns both the client and co
 
 **Information**
 
-- `status(): Promise<Record<string, string | string[]>>` - Get current player status
-- `currentSong(): Promise<Record<string, string | string[]>>` - Get current song information
+- `status(): Promise<Record<string, string | string[]>>` - Get current player
+  status
+- `currentSong(): Promise<Record<string, string | string[]>>` - Get current song
+  information
+- `listInfo(uri?: string): Promise<Record<string, string | string[]>>` - List
+  directories and files in the music directory
 
 ---
 
@@ -160,6 +182,7 @@ new MPDConnection(config?: MPDConnectionConfig)
 ```
 
 **Config options:**
+
 - `host` (string, default: "localhost") - MPD server hostname
 - `port` (number, default: 6600) - MPD server port
 - `password` (string, optional) - Server password if authentication is required
@@ -175,16 +198,18 @@ new MPDConnection(config?: MPDConnectionConfig)
 **Raw Commands**
 
 - `sendCommand(command: string): Promise<MPDResponse>` - Send a raw MPD command
-- `sendCommandList(commands: string[]): Promise<MPDResponse>` - Send multiple commands as a batch
-- `parseResponse(response: string): Record<string, string | string[]>` - Parse MPD response data
+- `sendCommandList(commands: string[]): Promise<MPDResponse>` - Send multiple
+  commands as a batch
+- `parseResponse(response: string): Record<string, string | string[]>` - Parse
+  MPD response data
 
 ### Response Format
 
 ```typescript
 interface MPDResponse {
-  ok: boolean;        // true if command succeeded
-  data: string;       // Response data from server
-  error?: string;     // Error message if ok is false
+  ok: boolean; // true if command succeeded
+  data: string; // Response data from server
+  error?: string; // Error message if ok is false
 }
 ```
 
@@ -215,7 +240,10 @@ const status = await client.status();
 import { MPDClient } from "./mpd-client.ts";
 
 // Creates connection and connects automatically
-const { client, connection } = await MPDClient.connect({ host: "localhost", port: 6600 });
+const { client, connection } = await MPDClient.connect({
+  host: "localhost",
+  port: 6600,
+});
 
 // Use convenient methods
 const status = await client.status();

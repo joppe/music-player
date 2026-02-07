@@ -1,6 +1,7 @@
 # Agent Guidelines for MPD Client Codebase
 
-This document provides essential information for AI coding agents working on this Deno-based MPD (Music Player Daemon) client library.
+This document provides essential information for AI coding agents working on
+this Deno-based MPD (Music Player Daemon) client library.
 
 ## Technology Stack
 
@@ -12,11 +13,13 @@ This document provides essential information for AI coding agents working on thi
 ## Commands
 
 ### Development
+
 ```bash
 deno task dev          # Run main.ts with hot reload and network permissions
 ```
 
 ### Testing
+
 ```bash
 deno task test         # Run all tests
 deno test <file>       # Run a specific test file
@@ -24,6 +27,7 @@ deno test --filter "test name"  # Run tests matching pattern
 ```
 
 ### Formatting & Linting
+
 ```bash
 deno fmt              # Format all files (uses Deno defaults)
 deno lint             # Lint all files (uses Deno defaults)
@@ -43,12 +47,14 @@ deno check main.ts    # Type-check without running
 ```
 
 **Architecture**: Two-layer separation of concerns
+
 - `MPDConnection`: Low-level TCP protocol, command/response handling
 - `MPDClient`: High-level business logic, convenience methods
 
 ## Code Style Guidelines
 
 ### Formatting
+
 - **Indentation**: 2 spaces (no tabs)
 - **Quotes**: Double quotes for strings
 - **Semicolons**: Always use semicolons
@@ -56,6 +62,7 @@ deno check main.ts    # Type-check without running
 - **Trailing commas**: Use in multi-line arrays/objects
 
 ### Imports
+
 ```typescript
 // Always use .ts extension (Deno requirement)
 import { MPDClient } from "./mpd-client.ts";
@@ -69,6 +76,7 @@ import { assertEquals, assertRejects } from "@std/assert";
 ```
 
 **Import Order**:
+
 1. External dependencies (JSR packages)
 2. Local modules (relative imports)
 3. Type-only imports last (if separated)
@@ -76,6 +84,7 @@ import { assertEquals, assertRejects } from "@std/assert";
 ### Types
 
 **Always use explicit types for**:
+
 - All public method parameters and return types
 - Interface definitions for configurations and responses
 - Exported functions and classes
@@ -100,6 +109,7 @@ setVolume(volume: number): Promise<void> {
 ```
 
 **Type patterns**:
+
 - Use `interface` for object shapes (preferred over `type`)
 - Use optional properties with `?` for config objects
 - Use union types for flexible returns: `string | string[]`
@@ -108,8 +118,10 @@ setVolume(volume: number): Promise<void> {
 ### Naming Conventions
 
 - **Classes**: PascalCase - `MPDClient`, `MPDConnection`
-- **Interfaces**: PascalCase with descriptive suffixes - `MPDConfig`, `MPDResponse`
-- **Methods**: camelCase, verb-based - `connect()`, `sendCommand()`, `currentSong()`
+- **Interfaces**: PascalCase with descriptive suffixes - `MPDConfig`,
+  `MPDResponse`
+- **Methods**: camelCase, verb-based - `connect()`, `sendCommand()`,
+  `currentSong()`
 - **Variables**: camelCase, descriptive - `connection`, `response`, `mockConn`
 - **Private members**: Use `private` keyword, camelCase (no underscore prefix)
 - **Files**: kebab-case - `mpd-client.ts`, `test-utils.ts`
@@ -118,6 +130,7 @@ setVolume(volume: number): Promise<void> {
 ### Error Handling
 
 **Always**:
+
 - Throw errors using `throw new Error(message)`
 - Use template literals for dynamic error messages
 - Validate input early and fail fast
@@ -167,35 +180,40 @@ try {
 ## Testing Guidelines
 
 ### Test Framework
+
 - Use Deno's built-in test runner
 - Use `@std/assert` for assertions
 
 ### Test Structure
+
 ```typescript
 Deno.test("ClassName - method does something", async () => {
   // Arrange - setup mocks and test data
   const mockConn = new MockConn();
   const { client, connection } = createTestClient(mockConn);
-  
+
   // Act - perform the operation
   await connection.connect();
   mockConn.queueRead("response\n");
   const result = await client.status();
-  
+
   // Assert - verify results
   assertEquals(result.state, "play");
 });
 ```
 
 ### Test Naming
+
 Pattern: `"ClassName - method description of behavior"`
 
 Examples:
+
 - `"MPDClient - status returns parsed status"`
 - `"MPDConnection - connect establishes connection"`
 - `"MPDClient - setVolume validates volume range (too low)"`
 
 ### Mocking
+
 - Use `MockConn` class from `test-utils.ts` for TCP mocking
 - Use `createMockConnectionFactory()` for dependency injection
 - Queue responses with `mockConn.queueRead(data)`
@@ -203,18 +221,21 @@ Examples:
 - Never make real network calls in tests
 
 ### Error Testing
+
 ```typescript
 await assertRejects(
   async () => await client.setVolume(-1),
   Error,
-  "Volume must be between 0 and 100"
+  "Volume must be between 0 and 100",
 );
 ```
 
 ## Design Patterns
 
 ### Dependency Injection
+
 Enable testability through constructor injection:
+
 ```typescript
 constructor(config: MPDConnectionConfig = {}) {
   this.connectionFactory = config.connectionFactory || Deno.connect;
@@ -222,7 +243,9 @@ constructor(config: MPDConnectionConfig = {}) {
 ```
 
 ### Factory Pattern
+
 Provide convenient static factory methods:
+
 ```typescript
 static async connect(config: MPDConfig = {}): Promise<{ 
   client: MPDClient; 
@@ -235,7 +258,9 @@ static async connect(config: MPDConfig = {}): Promise<{
 ```
 
 ### Configuration Objects
+
 Use optional configuration with sensible defaults:
+
 ```typescript
 constructor(config: MPDConnectionConfig = {}) {
   this.host = config.host || "localhost";
@@ -258,6 +283,7 @@ constructor(config: MPDConnectionConfig = {}) {
 ## Common Tasks
 
 ### Adding a new MPD command
+
 1. Add method to `MPDClient` class in `mpd-client.ts`
 2. Use `this.connection.sendCommand()` for communication
 3. Validate input parameters
@@ -266,12 +292,15 @@ constructor(config: MPDConnectionConfig = {}) {
 6. Update README.md API reference
 
 ### Adding a new feature
-1. Determine if it belongs in `MPDConnection` (protocol) or `MPDClient` (business logic)
+
+1. Determine if it belongs in `MPDConnection` (protocol) or `MPDClient`
+   (business logic)
 2. Write tests first (TDD approach recommended)
 3. Implement with proper error handling
 4. Update documentation
 
 ### Debugging
+
 - Check test output: `deno task test`
 - Use `console.log()` for debugging (remove before committing)
 - Run with watch mode: `deno task dev`
